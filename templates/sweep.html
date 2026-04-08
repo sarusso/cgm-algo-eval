@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block extra_head %}<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2"></script>{% endblock %}
+
+{% block tab_sweep %}active{% endblock %}
+
+{% block extra_styles %}
+  .checkbox-list { display: flex; flex-direction: column; gap: 7px; }
+
+  .checkbox-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: normal;
+    text-transform: none;
+    letter-spacing: 0;
+    color: #1a1a2e;
+  }
+
+  .checkbox-option input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    cursor: pointer;
+    accent-color: #4a6fa5;
+  }
+
+  .sweep-plots {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .sweep-plot-card {
+    background: #fff;
+    border: 1px solid #e0e0e8;
+    border-radius: 6px;
+    padding: 16px;
+  }
+
+  .sweep-plot-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #888;
+    margin-bottom: 12px;
+  }
+{% endblock %}
+
+{% block sidebar_extra %}
+  <hr>
+
+  <div class="section-title">Filters</div>
+
+  <div class="checkbox-list">
+    {% for filter_id, filter_label in available_filters %}
+    <label class="checkbox-option">
+      <input type="checkbox" name="selected_filters" value="{{ filter_id }}"
+             {% if filter_id in selected_filters %}checked{% endif %}>
+      {{ filter_label }}
+    </label>
+    {% endfor %}
+  </div>
+
+  <button type="submit">Run sweep</button>
+
+  {% if error_message %}
+  <div class="error">{{ error_message }}</div>
+  {% endif %}
+{% endblock %}
+
+{% block main_content %}
+  {% if sweep_plots %}
+    <div class="sweep-plots">
+      {% for filter_name, plot_html in sweep_plots.items() %}
+      <div class="sweep-plot-card">
+        <div class="sweep-plot-title">{{ filter_name }}</div>
+        {{ plot_html | safe }}
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="plot-wrapper">
+      <p class="placeholder">Click "Run sweep" to evaluate all parameter combinations.</p>
+    </div>
+  {% endif %}
+{% endblock %}

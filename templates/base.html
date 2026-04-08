@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CGM Algo Eval</title>
+
+  <link rel="stylesheet" href="/timeseria-static/css/dygraph-2.1.0.css">
+  <script src="/timeseria-static/js/dygraph-2.1.0.min.js"></script>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  {% block extra_head %}{% endblock %}
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      background: #f4f5f7;
+      color: #1a1a2e;
+    }
+
+    header {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 14px 24px;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    header a { color: inherit; text-decoration: none; }
+
+    .layout {
+      display: flex;
+      height: calc(100vh - 49px);
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      background: #fff;
+      border-right: 1px solid #e0e0e8;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .section-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #aaa;
+      padding-bottom: 2px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+
+    label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #555;
+    }
+
+    select, input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fafafa;
+      transition: border-color 0.15s;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: #4a6fa5;
+      background: #fff;
+    }
+
+    textarea {
+      font-family: "SF Mono", "Fira Mono", monospace;
+      font-size: 12px;
+      resize: vertical;
+      min-height: unset;
+    }
+
+    .window-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button[type="submit"] {
+      width: 100%;
+      padding: 9px;
+      background: #4a6fa5;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    button[type="submit"]:hover { background: #3a5f95; }
+
+    .error {
+      background: #fff0f0;
+      border: 1px solid #f5c0c0;
+      border-radius: 5px;
+      padding: 8px 10px;
+      color: #c0392b;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    hr { border: none; border-top: 1px solid #e0e0e8; }
+
+    /* ── Main area ── */
+    .plot-area {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .plot-wrapper {
+      background: #fff;
+      border: 1px solid #e0e0e8;
+      border-radius: 6px;
+      padding: 16px;
+      flex: 1;
+    }
+
+    .placeholder {
+      color: #999;
+      font-style: italic;
+      text-align: center;
+      padding-top: 60px;
+    }
+
+    /* ── Metrics bar ── */
+    .metrics-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .metric-card {
+      background: #fff;
+      border: 1px solid #e0e0e8;
+      border-radius: 6px;
+      padding: 10px 16px;
+      min-width: 180px;
+      cursor: default;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #888;
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: 20px;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+
+    .metric-unit {
+      font-size: 12px;
+      font-weight: 400;
+      color: #888;
+    }
+
+    /* ── Tab switcher ── */
+    .tab-switcher {
+      display: flex;
+      gap: 0;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #d0d0da;
+    }
+
+    .tab-link {
+      flex: 1;
+      text-align: center;
+      padding: 7px 0;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      background: #f0f0f5;
+      color: #888;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-link:first-child { border-right: 1px solid #d0d0da; }
+
+    .tab-link.active {
+      background: #fff;
+      color: #1a1a2e;
+    }
+
+    /* flatpickr overrides */
+    .flatpickr-input { cursor: pointer; }
+
+    /* pill toggle */
+    .pill-toggle {
+      display: flex;
+      background: #f0f0f5;
+      border-radius: 6px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .pill-option { flex: 1; text-align: center; cursor: pointer; }
+    .pill-option input[type="radio"] { display: none; }
+    .pill-option span {
+      display: block;
+      padding: 5px 0;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #888;
+      transition: background 0.15s, color 0.15s;
+    }
+    .pill-option input[type="radio"]:checked + span {
+      background: #fff;
+      color: #1a1a2e;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+
+    {% block extra_styles %}{% endblock %}
+  </style>
+</head>
+<body>
+
+<header><a href="/">CGM Algo Eval</a></header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <form method="POST" id="main-form">
+
+      <div style="display:flex;flex-direction:column;gap:18px;">
+
+        <div class="tab-switcher">
+          <a href="/"      class="tab-link {% block tab_visualize %}{% endblock %}">Visualize</a>
+          <a href="/sweep" class="tab-link {% block tab_sweep %}{% endblock %}">Parameter search</a>
+        </div>
+
+        <div class="section-title">Data source</div>
+
+        <div class="field">
+          <label for="source_name">Dataset</label>
+          <select name="source_name" id="source_name">
+            {% for source in data_sources %}
+            <option value="{{ source }}" {% if source == source_name %}selected{% endif %}>{{ source }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Time range mode</label>
+          <div class="pill-toggle">
+            <label class="pill-option">
+              <input type="radio" name="view_mode" value="load"
+                     {% if view_mode == "load" %}checked{% endif %}>
+              <span>Load</span>
+            </label>
+            <label class="pill-option">
+              <input type="radio" name="view_mode" value="filter"
+                     {% if view_mode == "filter" %}checked{% endif %}>
+              <span>Filter</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="from_dt">From</label>
+          <input type="text" name="from_dt" id="from_dt"
+                 value="{{ from_dt_str }}"
+                 placeholder="{{ dataset_from_str }}">
+        </div>
+
+        <div class="field">
+          <label for="to_dt">To</label>
+          <input type="text" name="to_dt" id="to_dt"
+                 value="{{ to_dt_str }}"
+                 placeholder="{{ dataset_to_str }}">
+        </div>
+
+        {% block sidebar_extra %}{% endblock %}
+
+      </div>
+    </form>
+  </aside>
+
+  <main class="plot-area">
+    {% block main_content %}{% endblock %}
+  </main>
+</div>
+
+<script>
+  const DATASET_FROM = "{{ dataset_from_str }}";
+  const DATASET_TO   = "{{ dataset_to_str }}";
+
+  const flatpickrConfig = {
+    enableTime: true,
+    dateFormat: "Y-m-d H:i",
+    time_24hr: true,
+    allowInput: true,
+  };
+
+  flatpickr("#from_dt", { ...flatpickrConfig, minDate: DATASET_FROM, maxDate: DATASET_TO });
+  flatpickr("#to_dt",   { ...flatpickrConfig, minDate: DATASET_FROM, maxDate: DATASET_TO });
+
+  document.getElementById("source_name").addEventListener("change", function () {
+    document.getElementById("main-form").submit();
+  });
+
+  document.querySelectorAll("input[name='view_mode']").forEach(function (radio) {
+    radio.addEventListener("change", function () {
+      document.getElementById("main-form").submit();
+    });
+  });
+
+  {% block page_scripts %}{% endblock %}
+</script>
+
+</body>
+</html>

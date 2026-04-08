@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block tab_visualize %}active{% endblock %}
+
+{% block sidebar_extra %}
+  <hr>
+
+  <div class="section-title">Filter</div>
+
+  <div class="field">
+    <label for="filter_name">Type</label>
+    <select name="filter_name" id="filter_name">
+      <option value="none"   {% if filter_name == "none"   %}selected{% endif %}>None</option>
+      <option value="savgol" {% if filter_name == "savgol" %}selected{% endif %}>Savitzky-Golay</option>
+      <option value="ma"     {% if filter_name == "ma"     %}selected{% endif %}>Moving Average</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="preprocessor_name">Preprocessor</label>
+    <select name="preprocessor_name" id="preprocessor_name">
+      <option value="none" {% if preprocessor_name == "none" %}selected{% endif %}>None</option>
+      <option value="log"  {% if preprocessor_name == "log"  %}selected{% endif %}>Log scale</option>
+    </select>
+  </div>
+
+  <div class="window-row">
+    <div class="field">
+      <label for="window_pre">Window pre</label>
+      <input type="number" name="window_pre" id="window_pre" min="0" value="{{ window_pre }}">
+    </div>
+    <div class="field">
+      <label for="window_post">Window post</label>
+      <input type="number" name="window_post" id="window_post" min="0" value="{{ window_post }}">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="extra_args">Extra args (JSON)</label>
+    <textarea name="extra_args" id="extra_args" rows="2">{{ extra_args_json }}</textarea>
+  </div>
+
+  <button type="submit">Go</button>
+
+  {% if error_message %}
+  <div class="error">{{ error_message }}</div>
+  {% endif %}
+{% endblock %}
+
+{% block main_content %}
+  <div class="plot-wrapper">
+    {% if plot_html %}
+      {{ plot_html | safe }}
+    {% else %}
+      <p class="placeholder">Select a filter and click Go.</p>
+    {% endif %}
+  </div>
+
+  {% if metrics %}
+  <div class="metrics-bar">
+    {% for metric in metrics %}
+    <div class="metric-card" title="{{ metric.description }}">
+      <div class="metric-label">{{ metric.label }}</div>
+      <div class="metric-value">{{ metric.value }} <span class="metric-unit">{{ metric.unit }}</span></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endblock %}
+
+{% block page_scripts %}
+  const FILTER_DEFAULTS = {{ filter_defaults | tojson }};
+
+  function autoSubmit() {
+    document.getElementById("main-form").submit();
+  }
+
+  document.getElementById("filter_name").addEventListener("change", function () {
+    document.getElementById("extra_args").value = JSON.stringify(FILTER_DEFAULTS[this.value] ?? {});
+    autoSubmit();
+  });
+
+  document.getElementById("preprocessor_name").addEventListener("change", autoSubmit);
+{% endblock %}
