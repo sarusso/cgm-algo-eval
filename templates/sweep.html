@@ -2,6 +2,7 @@
 {% block extra_head %}<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2"></script>{% endblock %}
 
 {% block tab_sweep %}active{% endblock %}
+{% block page_path %}/sweep{% endblock %}
 
 {% block extra_styles %}
   .checkbox-list { display: flex; flex-direction: column; gap: 7px; }
@@ -50,8 +51,6 @@
 {% endblock %}
 
 {% block sidebar_extra %}
-  <hr>
-
   <div class="section-title">Filters</div>
 
   <div class="checkbox-list">

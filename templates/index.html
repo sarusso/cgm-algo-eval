@@ -3,28 +3,18 @@
 {% block tab_visualize %}active{% endblock %}
 
 {% block sidebar_extra %}
-  <hr>
-
-  <div class="section-title">Filter</div>
+  <div class="section-title">{{ mode.display_name }} filter</div>
 
   <div class="field">
-    <label for="filter_name">Type</label>
-    <select name="filter_name" id="filter_name">
-      <option value="none"   {% if filter_name == "none"   %}selected{% endif %}>None</option>
-      <option value="savgol" {% if filter_name == "savgol" %}selected{% endif %}>Savitzky-Golay</option>
-      <option value="ma"     {% if filter_name == "ma"     %}selected{% endif %}>Moving Average</option>
+    <label for="filter_key">Type</label>
+    <select name="filter_key" id="filter_key">
+      {% for option_key, option_label in filter_options %}
+      <option value="{{ option_key }}" {% if option_key == filter_key %}selected{% endif %}>{{ option_label }}</option>
+      {% endfor %}
     </select>
   </div>
 
-  <div class="field">
-    <label for="preprocessor_name">Preprocessor</label>
-    <select name="preprocessor_name" id="preprocessor_name">
-      <option value="none" {% if preprocessor_name == "none" %}selected{% endif %}>None</option>
-      <option value="log"  {% if preprocessor_name == "log"  %}selected{% endif %}>Log scale</option>
-    </select>
-  </div>
-
-  <div class="window-row">
+  <div class="window-row" {% if filter_key in windowless_filter_keys %}style="display:none;"{% endif %}>
     <div class="field">
       <label for="window_pre">Window pre</label>
       <input type="number" name="window_pre" id="window_pre" min="0" value="{{ window_pre }}">
@@ -48,24 +38,33 @@
 {% endblock %}
 
 {% block main_content %}
-  <div class="plot-wrapper">
-    {% if plot_html %}
-      {{ plot_html | safe }}
-    {% else %}
-      <p class="placeholder">Select a filter and click Go.</p>
-    {% endif %}
-  </div>
-
-  {% if metrics %}
   <div class="metrics-bar">
+    <div class="metric-card filter-card" title="{{ filter_description }}">
+      <div class="metric-label">{{ mode.display_name }} filter</div>
+      <div class="metric-value">{{ filter_display_name }}</div>
+    </div>
     {% for metric in metrics %}
     <div class="metric-card" title="{{ metric.description }}">
       <div class="metric-label">{{ metric.label }}</div>
+      {% if metric.value is none %}
+      <div class="metric-value metric-unavailable">n/a</div>
+      {% else %}
       <div class="metric-value">{{ metric.value }} <span class="metric-unit">{{ metric.unit }}</span></div>
+      {% endif %}
     </div>
     {% endfor %}
   </div>
-  {% endif %}
+
+  {% for plot in plots %}
+  <div class="plot-wrapper">
+    <div class="plot-title">{{ plot.title }}</div>
+    {{ plot.html | safe }}
+  </div>
+  {% else %}
+  <div class="plot-wrapper">
+    <p class="placeholder">Select a filter and click Go.</p>
+  </div>
+  {% endfor %}
 {% endblock %}
 
 {% block page_scripts %}
@@ -75,10 +74,8 @@
     document.getElementById("main-form").submit();
   }
 
-  document.getElementById("filter_name").addEventListener("change", function () {
+  document.getElementById("filter_key").addEventListener("change", function () {
     document.getElementById("extra_args").value = JSON.stringify(FILTER_DEFAULTS[this.value] ?? {});
     autoSubmit();
   });
-
-  document.getElementById("preprocessor_name").addEventListener("change", autoSubmit);
 {% endblock %}

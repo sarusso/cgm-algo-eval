@@ -116,6 +116,45 @@
 
     button[type="submit"]:hover { background: #3a5f95; }
 
+    .secondary-button {
+      width: 100%;
+      padding: 8px;
+      background: #fff;
+      color: #4a6fa5;
+      border: 1px solid #4a6fa5;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .secondary-button:hover { background: #eef2f8; }
+
+    /* Section that is rolled up until its title is clicked */
+    .collapsible-section summary {
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+    }
+
+    .collapsible-section summary::-webkit-details-marker { display: none; }
+
+    .collapsible-section summary::before {
+      content: "▸";
+      display: inline-block;
+      width: 12px;
+    }
+
+    .collapsible-section[open] summary::before { content: "▾"; }
+
+    .collapsible-content {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding-top: 18px;
+    }
+
     .error {
       background: #fff0f0;
       border: 1px solid #f5c0c0;
@@ -143,7 +182,7 @@
       border: 1px solid #e0e0e8;
       border-radius: 6px;
       padding: 16px;
-      flex: 1;
+      flex: 0 0 auto;
     }
 
     .placeholder {
@@ -184,6 +223,24 @@
       color: #1a1a2e;
     }
 
+    .metric-unavailable { color: #bbb; }
+
+    /* Takes the space left by the metric cards, which end up aligned to the right */
+    .filter-card {
+      flex: 1 1 0;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    /* Tablet width and below: the filter card gets its own row, metrics go underneath */
+    @media (max-width: 1200px) {
+      .filter-card { flex-basis: 100%; }
+      .metrics-bar .metric-card:not(.filter-card) { flex: 1 1 0; }
+    }
+
+    .filter-card .metric-value { overflow: hidden; text-overflow: ellipsis; }
+
     .metric-unit {
       font-size: 12px;
       font-weight: 400;
@@ -218,40 +275,29 @@
       color: #1a1a2e;
     }
 
+    .mode-switcher .tab-link.active {
+      background: #1a1a2e;
+      color: #fff;
+    }
+
+    .plot-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #888;
+      margin-bottom: 12px;
+    }
+
     /* flatpickr overrides */
     .flatpickr-input { cursor: pointer; }
-
-    /* pill toggle */
-    .pill-toggle {
-      display: flex;
-      background: #f0f0f5;
-      border-radius: 6px;
-      padding: 3px;
-      gap: 2px;
-    }
-    .pill-option { flex: 1; text-align: center; cursor: pointer; }
-    .pill-option input[type="radio"] { display: none; }
-    .pill-option span {
-      display: block;
-      padding: 5px 0;
-      border-radius: 4px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #888;
-      transition: background 0.15s, color 0.15s;
-    }
-    .pill-option input[type="radio"]:checked + span {
-      background: #fff;
-      color: #1a1a2e;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
-    }
 
     {% block extra_styles %}{% endblock %}
   </style>
 </head>
 <body>
 
-<header><a href="/">CGM Algo Eval</a></header>
+<header><a href="/{{ mode.identifier }}">CGM Algo Eval</a></header>
 
 <div class="layout">
   <aside class="sidebar">
@@ -259,9 +305,16 @@
 
       <div style="display:flex;flex-direction:column;gap:18px;">
 
+        <div class="tab-switcher mode-switcher">
+          {% for available_mode in modes %}
+          <a href="/{{ available_mode.identifier }}{% block page_path %}{% endblock %}?{{ navigation_query }}"
+             class="tab-link {% if available_mode.identifier == mode.identifier %}active{% endif %}">{{ available_mode.display_name }}</a>
+          {% endfor %}
+        </div>
+
         <div class="tab-switcher">
-          <a href="/"      class="tab-link {% block tab_visualize %}{% endblock %}">Visualize</a>
-          <a href="/sweep" class="tab-link {% block tab_sweep %}{% endblock %}">Parameter search</a>
+          <a href="/{{ mode.identifier }}?{{ navigation_query }}"       class="tab-link {% block tab_visualize %}{% endblock %}">Visualize</a>
+          <a href="/{{ mode.identifier }}/sweep?{{ navigation_query }}" class="tab-link {% block tab_sweep %}{% endblock %}">Parameter search</a>
         </div>
 
         <div class="section-title">Data source</div>
@@ -276,34 +329,41 @@
         </div>
 
         <div class="field">
-          <label>Time range mode</label>
-          <div class="pill-toggle">
-            <label class="pill-option">
-              <input type="radio" name="view_mode" value="load"
-                     {% if view_mode == "load" %}checked{% endif %}>
-              <span>Load</span>
-            </label>
-            <label class="pill-option">
-              <input type="radio" name="view_mode" value="filter"
-                     {% if view_mode == "filter" %}checked{% endif %}>
-              <span>Filter</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="field">
           <label for="from_dt">From</label>
           <input type="text" name="from_dt" id="from_dt"
                  value="{{ from_dt_str }}"
                  placeholder="{{ dataset_from_str }}">
         </div>
 
-        <div class="field">
+        <div class="field" {% if not show_zoom_fields %}style="margin-bottom:6px;"{% endif %}>
           <label for="to_dt">To</label>
           <input type="text" name="to_dt" id="to_dt"
                  value="{{ to_dt_str }}"
                  placeholder="{{ dataset_to_str }}">
         </div>
+
+        {% if show_zoom_fields %}
+        <details class="collapsible-section" id="zoom_section" style="margin-bottom:6px;">
+          <summary class="section-title">Zoom</summary>
+
+          <div class="collapsible-content">
+            <div class="field">
+              <label for="zoom_from_dt">Zoomed from</label>
+              <input type="text" name="zoom_from_dt" id="zoom_from_dt" value="{{ zoom_from_dt_str }}">
+            </div>
+
+            <div class="field">
+              <label for="zoom_to_dt">Zoomed to</label>
+              <input type="text" name="zoom_to_dt" id="zoom_to_dt" value="{{ zoom_to_dt_str }}">
+            </div>
+
+            <button type="button" class="secondary-button" id="load_zoomed_portion">Load only this portion</button>
+          </div>
+        </details>
+        {% else %}
+        <input type="hidden" name="zoom_from_dt" id="zoom_from_dt" value="{{ zoom_from_dt_str }}">
+        <input type="hidden" name="zoom_to_dt" id="zoom_to_dt" value="{{ zoom_to_dt_str }}">
+        {% endif %}
 
         {% block sidebar_extra %}{% endblock %}
 
@@ -330,14 +390,47 @@
   flatpickr("#from_dt", { ...flatpickrConfig, minDate: DATASET_FROM, maxDate: DATASET_TO });
   flatpickr("#to_dt",   { ...flatpickrConfig, minDate: DATASET_FROM, maxDate: DATASET_TO });
 
-  document.getElementById("source_name").addEventListener("change", function () {
-    document.getElementById("main-form").submit();
+  {% if show_zoom_fields %}
+  // The zoom pickers follow the zoom of the plots, and zoom the plots when edited
+  function utcStringToMs(dateTimeString) {
+    const parts = dateTimeString.trim().match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/);
+    if (!parts) return null;
+    return Date.UTC(+parts[1], +parts[2] - 1, +parts[3], +parts[4], +parts[5]);
+  }
+
+  function zoomPlotsToPickers() {
+    const zoomFromMs = utcStringToMs(document.getElementById("zoom_from_dt").value);
+    const zoomToMs   = utcStringToMs(document.getElementById("zoom_to_dt").value);
+    if (zoomFromMs === null || zoomToMs === null || zoomFromMs >= zoomToMs) return;
+    (window.plotsOnPage || []).forEach(function (plot) {
+      plot.updateOptions({dateWindow: [zoomFromMs, zoomToMs]});
+    });
+  }
+
+  flatpickr("#zoom_from_dt", { ...flatpickrConfig, onChange: zoomPlotsToPickers });
+  flatpickr("#zoom_to_dt",   { ...flatpickrConfig, onChange: zoomPlotsToPickers });
+
+  // The zoom section starts rolled up; once opened it stays open across reloads of this tab
+  const zoomSection = document.getElementById("zoom_section");
+  zoomSection.open = sessionStorage.getItem("zoomSectionOpen") === "true";
+  zoomSection.addEventListener("toggle", function () {
+    sessionStorage.setItem("zoomSectionOpen", zoomSection.open ? "true" : "false");
   });
 
-  document.querySelectorAll("input[name='view_mode']").forEach(function (radio) {
-    radio.addEventListener("change", function () {
-      document.getElementById("main-form").submit();
-    });
+  document.getElementById("load_zoomed_portion").addEventListener("click", function () {
+    document.getElementById("from_dt").value = document.getElementById("zoom_from_dt").value;
+    document.getElementById("to_dt").value   = document.getElementById("zoom_to_dt").value;
+    document.getElementById("main-form").submit();
+  });
+  {% endif %}
+
+  document.getElementById("source_name").addEventListener("change", function () {
+    // The selected ranges belong to the previous dataset: reset to the new dataset's full range
+    document.getElementById("from_dt").value = "";
+    document.getElementById("to_dt").value = "";
+    document.getElementById("zoom_from_dt").value = "";
+    document.getElementById("zoom_to_dt").value = "";
+    document.getElementById("main-form").submit();
   });
 
   {% block page_scripts %}{% endblock %}

@@ -4,3 +4,4 @@ pandas==1.5.3
 scipy==1.13.1
 plotly==6.6.0
 timeseria==2.3.0
+pytest==8.4.2
